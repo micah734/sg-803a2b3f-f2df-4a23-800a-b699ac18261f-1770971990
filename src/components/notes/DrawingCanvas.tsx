@@ -9,7 +9,7 @@ interface Point {
 interface DrawingCanvasProps {
   width: number;
   height: number;
-  tool: "pen" | "highlighter" | "eraser" | "laser";
+  tool: "pen" | "highlighter" | "eraser" | "laser" | "text" | "shape" | "select";
   color: string;
   size: number;
   onDrawingChange?: () => void;
@@ -111,6 +111,9 @@ export function DrawingCanvas({
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const isDrawingTool = ["pen", "highlighter", "eraser", "laser"].includes(tool);
+    if (!isDrawingTool) return;
+
     setIsDrawing(true);
     const point = getPoint(e);
     setCurrentPath([point]);
