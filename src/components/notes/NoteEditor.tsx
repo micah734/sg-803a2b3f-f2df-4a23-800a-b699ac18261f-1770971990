@@ -34,6 +34,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Slider } from "@/components/ui/slider";
+import { CloudStoragePanel } from "./CloudStoragePanel";
+import { NoteCardsPanel } from "./NoteCardsPanel";
+import { DrawingCanvas } from "./DrawingCanvas";
 
 interface NoteEditorProps {
   noteId: string | null;
@@ -280,6 +283,11 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
           <Button variant="ghost" size="sm" title="Zoom">
             <ZoomIn className="w-4 h-4" />
           </Button>
+
+          <Separator orientation="vertical" className="h-6" />
+
+          <CloudStoragePanel />
+          <NoteCardsPanel />
         </div>
       </div>
 
@@ -287,13 +295,14 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
       <div className="flex-1 overflow-hidden relative">
         <ScrollArea className="h-full">
           <div className="min-h-full p-8">
-            <Card className="w-full max-w-4xl mx-auto aspect-[8.5/11] bg-white dark:bg-card shadow-lg">
-              <canvas
-                ref={canvasRef}
-                className="w-full h-full cursor-crosshair"
-                onMouseDown={() => setIsDrawing(true)}
-                onMouseUp={() => setIsDrawing(false)}
-                onMouseLeave={() => setIsDrawing(false)}
+            <Card className="w-full max-w-4xl mx-auto aspect-[8.5/11] bg-white dark:bg-card shadow-lg relative">
+              <DrawingCanvas
+                width={816}
+                height={1056}
+                tool={activeTool}
+                color={penColor}
+                size={penSize}
+                onDrawingChange={() => {}}
               />
             </Card>
 

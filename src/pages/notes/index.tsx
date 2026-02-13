@@ -21,12 +21,19 @@ import Link from "next/link";
 import NotesSidebar from "@/components/notes/NotesSidebar";
 import NoteEditor from "@/components/notes/NoteEditor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SearchPanel } from "@/components/notes/SearchPanel";
+import { DocumentImport } from "@/components/notes/DocumentImport";
 
 export default function NotesApp() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [splitScreenMode, setSplitScreenMode] = useState(false);
   const [selectedNote, setSelectedNote] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchPanelOpen, setSearchPanelOpen] = useState(false);
+
+  const handleDocumentImport = (file: File) => {
+    console.log("Importing document:", file.name);
+  };
 
   return (
     <>
@@ -49,14 +56,17 @@ export default function NotesApp() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
                 placeholder="Search notes..." 
-                className="pl-10 bg-background/50"
+                className="pl-10 bg-background/50 cursor-pointer"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchPanelOpen(true)}
+                readOnly
               />
             </div>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
+            <DocumentImport onImport={handleDocumentImport} />
             <Button
               variant={splitScreenMode ? "default" : "ghost"}
               size="sm"
@@ -100,6 +110,13 @@ export default function NotesApp() {
           </div>
         </div>
       </div>
+
+      <SearchPanel
+        open={searchPanelOpen}
+        onOpenChange={setSearchPanelOpen}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
     </>
   );
 }
