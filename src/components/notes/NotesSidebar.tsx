@@ -13,7 +13,8 @@ import {
   MoreVertical,
   Upload,
   Tag,
-  Grid3x3
+  Grid3x3,
+  Trash2
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -21,73 +22,52 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-interface Note {
-  id: string;
-  title: string;
-  preview: string;
-  lastModified: Date;
-  folder?: string;
-  tags: string[];
-}
+import { Note } from "@/pages/notes/index";
 
 interface Folder {
   id: string;
   name: string;
-  notes: Note[];
+  noteIds: string[];
   subfolders: Folder[];
   expanded: boolean;
 }
 
 interface NotesSidebarProps {
+  notes: Note[];
   onSelectNote: (noteId: string | null) => void;
   selectedNote: string | null;
   searchQuery: string;
+  onCreateNote: () => void;
+  onDeleteNote: (noteId: string) => void;
 }
 
-export default function NotesSidebar({ onSelectNote, selectedNote, searchQuery }: NotesSidebarProps) {
+export default function NotesSidebar({ 
+  notes, 
+  onSelectNote, 
+  selectedNote, 
+  searchQuery,
+  onCreateNote,
+  onDeleteNote
+}: NotesSidebarProps) {
   const [folders, setFolders] = useState<Folder[]>([
     {
       id: "1",
       name: "Getting Started",
       expanded: true,
-      notes: [
-        {
-          id: "note-1",
-          title: "Welcome to NoteSphere",
-          preview: "Learn how to use NoteSphere for effective note-taking...",
-          lastModified: new Date(),
-          tags: ["tutorial", "getting-started"]
-        },
-        {
-          id: "note-2",
-          title: "Features Overview",
-          preview: "Explore all the powerful features available...",
-          lastModified: new Date(),
-          tags: ["tutorial"]
-        }
-      ],
+      noteIds: ["note-1", "note-2"],
       subfolders: []
     },
     {
       id: "2",
       name: "My Notes",
       expanded: true,
-      notes: [
-        {
-          id: "note-3",
-          title: "Project Planning",
-          preview: "Initial brainstorming and project roadmap...",
-          lastModified: new Date(),
-          tags: ["work", "planning"]
-        }
-      ],
+      noteIds: ["note-3"],
       subfolders: [
         {
           id: "2-1",
           name: "Work",
           expanded: false,
-          notes: [],
+          noteIds: [],
           subfolders: []
         }
       ]
@@ -108,43 +88,49 @@ export default function NotesSidebar({ onSelectNote, selectedNote, searchQuery }
     setFolders(updateFolders(folders));
   };
 
-  const renderFolder = (folder: Folder, depth: number = 0) => (
-    <div key={folder.id} className="select-none">
-      <div 
-        className="flex items-center gap-2 px-3 py-2 hover:bg-accent/50 rounded-lg cursor-pointer transition-colors"
-        style={{ paddingLeft: `${depth * 12 + 12}px` }}
-        onClick={() => toggleFolder(folder.id)}
-      >
-        {folder.expanded ? (
-          <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-        ) : (
-          <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+  const renderFolder = (folder: Folder, depth: number = 0) => {
+    const folderNotes = notes.filter(note => folder.noteIds.includes(note.id));
+    
+    return (
+      <div key={folder.id} className="select-none">
+        <div 
+          className="flex items-center gap-2 px-3 py-2 hover:bg-accent/50 rounded-lg cursor-pointer transition-colors group"
+          style={{ paddingLeft: `${depth * 12 + 12}px` }}
+          onClick={() => toggleFolder(folder.id)}
+        >
+          {folder.expanded ? (
+            <ChevronDown className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+          )}
+          <FolderTree className="w-4 h-4 text-primary flex-shrink-0" />
+          <span className="text-sm font-medium flex-1 truncate">{folder.name}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100">
+                <MoreVertical className="w-3 h-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onCreateNote(); }}>
+                New Note
+              </DropdownMenuItem>
+              <DropdownMenuItem>New Subfolder</DropdownMenuItem>
+              <DropdownMenuItem>Rename</DropdownMenuItem>
+              <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        
+        {folder.expanded && (
+          <>
+            {folderNotes.map(note => renderNote(note, depth + 1))}
+            {folder.subfolders.map(subfolder => renderFolder(subfolder, depth + 1))}
+          </>
         )}
-        <FolderTree className="w-4 h-4 text-primary flex-shrink-0" />
-        <span className="text-sm font-medium flex-1 truncate">{folder.name}</span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100">
-              <MoreVertical className="w-3 h-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>New Note</DropdownMenuItem>
-            <DropdownMenuItem>New Subfolder</DropdownMenuItem>
-            <DropdownMenuItem>Rename</DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
-      
-      {folder.expanded && (
-        <>
-          {folder.notes.map(note => renderNote(note, depth + 1))}
-          {folder.subfolders.map(subfolder => renderFolder(subfolder, depth + 1))}
-        </>
-      )}
-    </div>
-  );
+    );
+  };
 
   const renderNote = (note: Note, depth: number = 0) => (
     <div
@@ -160,33 +146,45 @@ export default function NotesSidebar({ onSelectNote, selectedNote, searchQuery }
         <div className="text-sm font-medium truncate">{note.title}</div>
         <div className="text-xs text-muted-foreground truncate">{note.preview}</div>
       </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100">
+            <MoreVertical className="w-3 h-3" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+          <DropdownMenuItem>Move to Folder</DropdownMenuItem>
+          <DropdownMenuItem>Add Tags</DropdownMenuItem>
+          <DropdownMenuItem 
+            className="text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteNote(note.id);
+            }}
+          >
+            <Trash2 className="w-3 h-3 mr-2" />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 
-  const allNotes = folders.flatMap(f => [...f.notes, ...f.subfolders.flatMap(sf => sf.notes)]);
-  const allTags = Array.from(new Set(allNotes.flatMap(n => n.tags)));
+  const allTags = Array.from(new Set(notes.flatMap(n => n.tags)));
 
   return (
     <div className="w-64 lg:w-80 border-r border-border bg-card/30 backdrop-blur-sm flex flex-col">
       <div className="p-4 border-b border-border space-y-3">
         <div className="flex items-center gap-2">
-          <Button className="flex-1 justify-start" size="sm">
+          <Button 
+            className="flex-1 justify-start" 
+            size="sm"
+            onClick={onCreateNote}
+          >
             <Plus className="w-4 h-4 mr-2" />
             New Note
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Upload className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem>Import PDF</DropdownMenuItem>
-              <DropdownMenuItem>Import DOCX</DropdownMenuItem>
-              <DropdownMenuItem>Import PPTX</DropdownMenuItem>
-              <DropdownMenuItem>Import Image</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -213,18 +211,27 @@ export default function NotesSidebar({ onSelectNote, selectedNote, searchQuery }
         
         {activeTab === "tags" && (
           <div className="p-4 space-y-2">
-            {allTags.map(tag => (
-              <div
-                key={tag}
-                className="flex items-center gap-2 px-3 py-2 hover:bg-accent/50 rounded-lg cursor-pointer transition-colors"
-              >
-                <Tag className="w-4 h-4 text-accent" />
-                <span className="text-sm">{tag}</span>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {allNotes.filter(n => n.tags.includes(tag)).length}
-                </span>
-              </div>
-            ))}
+            {allTags.length === 0 ? (
+              <Card className="p-6 text-center">
+                <Tag className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground">
+                  No tags yet. Add tags to your notes to organize them.
+                </p>
+              </Card>
+            ) : (
+              allTags.map(tag => (
+                <div
+                  key={tag}
+                  className="flex items-center gap-2 px-3 py-2 hover:bg-accent/50 rounded-lg cursor-pointer transition-colors"
+                >
+                  <Tag className="w-4 h-4 text-accent" />
+                  <span className="text-sm">{tag}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {notes.filter(n => n.tags.includes(tag)).length}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         )}
 

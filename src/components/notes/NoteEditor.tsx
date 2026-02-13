@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Note } from "@/pages/notes/index";
 import { 
   Pen, 
   Highlighter, 
@@ -11,21 +12,24 @@ import {
   Type, 
   StickyNote, 
   Circle, 
-  Square,
-  Triangle,
-  Minus,
-  Image as ImageIcon,
-  Mic,
-  Upload,
-  ZoomIn,
-  Pointer,
-  Undo2,
-  Redo2,
-  Palette,
-  Settings2,
-  Play,
-  Pause,
-  Volume2
+  Square, 
+  Triangle, 
+  Minus, 
+  Image as ImageIcon, 
+  Mic, 
+  Upload, 
+  ZoomIn, 
+  Pointer, 
+  Undo2, 
+  Redo2, 
+  Palette, 
+  Settings2, 
+  Play, 
+  Pause, 
+  Volume2, 
+  ChevronLeft, 
+  ChevronRight, 
+  Plus
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -39,7 +43,8 @@ import { NoteCardsPanel } from "./NoteCardsPanel";
 import { DrawingCanvas } from "./DrawingCanvas";
 
 interface NoteEditorProps {
-  noteId: string | null;
+  note: Note | undefined;
+  onUpdateNote: (noteId: string, updates: Partial<Note>) => void;
   isPrimary: boolean;
 }
 
@@ -52,7 +57,7 @@ interface AudioAttachment {
   url: string;
 }
 
-export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
+export default function NoteEditor({ note, onUpdateNote, isPrimary }: NoteEditorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [activeTool, setActiveTool] = useState<Tool>("pen");
   const [penColor, setPenColor] = useState("#2563eb");
@@ -93,13 +98,37 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
     setAudioAttachments([...audioAttachments, newAudio]);
   };
 
+  const handlePageChange = (direction: 'prev' | 'next') => {
+    if (!note) return;
+    
+    const newPage = direction === 'next' 
+      ? Math.min(note.currentPage + 1, note.pages.length - 1)
+      : Math.max(note.currentPage - 1, 0);
+      
+    onUpdateNote(note.id, { currentPage: newPage });
+  };
+
+  const handleAddPage = () => {
+    if (!note) return;
+    
+    const newPage = {
+      id: `page-${Date.now()}`,
+      content: ""
+    };
+    
+    onUpdateNote(note.id, {
+      pages: [...note.pages, newPage],
+      currentPage: note.pages.length // Move to the new page
+    });
+  };
+
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  if (!noteId && isPrimary) {
+  if (!note && isPrimary) {
     return (
       <div className="flex-1 flex items-center justify-center bg-background">
         <Card className="p-8 max-w-md text-center space-y-4">
@@ -110,17 +139,28 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
           <p className="text-muted-foreground">
             Select a note from the sidebar or create a new one to start taking notes
           </p>
-          <Button>Create New Note</Button>
         </Card>
       </div>
     );
   }
+
+  // Safe fallback for split screen secondary view empty state
+  if (!note) {
+    return <div className="flex-1 bg-background border-l border-border" />;
+  }
+
+  const currentPageData = note.pages[note.currentPage];
 
   return (
     <div className="flex-1 flex flex-col bg-background">
       {/* Toolbar */}
       <div className="border-b border-border bg-card/30 backdrop-blur-sm p-2">
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="mr-4 font-semibold text-sm truncate max-w-[150px]">
+            {note.title}
+          </div>
+          <Separator orientation="vertical" className="h-6" />
+          
           {/* Drawing Tools */}
           <div className="flex items-center gap-1">
             <Button
@@ -292,10 +332,15 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
       </div>
 
       {/* Canvas Area */}
-      <div className="flex-1 overflow-hidden relative">
-        <ScrollArea className="h-full">
-          <div className="min-h-full p-8">
-            <Card className="w-full max-w-4xl mx-auto aspect-[8.5/11] bg-white dark:bg-card shadow-lg relative">
+      <div className="flex-1 overflow-hidden relative flex flex-col">
+        <ScrollArea className="flex-1 bg-muted/20">
+          <div className="min-h-full p-8 flex flex-col items-center gap-4">
+            <Card className="w-full max-w-4xl aspect-[8.5/11] bg-white dark:bg-card shadow-lg relative overflow-hidden group">
+               {/* Page Number Indicator */}
+               <div className="absolute top-2 right-2 text-xs text-muted-foreground bg-background/50 px-2 py-1 rounded backdrop-blur-sm z-10">
+                Page {note.currentPage + 1} / {note.pages.length}
+              </div>
+
               <DrawingCanvas
                 width={816}
                 height={1056}
@@ -304,11 +349,18 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
                 size={penSize}
                 onDrawingChange={() => {}}
               />
+              
+              {/* Text Content Overlay */}
+              <div className="absolute inset-0 pointer-events-none p-12">
+                 <div className="whitespace-pre-wrap font-mono text-sm opacity-50">
+                    {currentPageData?.content}
+                 </div>
+              </div>
             </Card>
 
             {/* Audio Attachments */}
             {audioAttachments.length > 0 && (
-              <div className="max-w-4xl mx-auto mt-6 space-y-3">
+              <div className="w-full max-w-4xl space-y-3">
                 <h3 className="text-sm font-semibold text-muted-foreground">Audio Attachments</h3>
                 {audioAttachments.map(audio => (
                   <Card key={audio.id} className="p-4">
@@ -339,9 +391,47 @@ export default function NoteEditor({ noteId, isPrimary }: NoteEditorProps) {
           </div>
         </ScrollArea>
 
+        {/* Pagination Controls */}
+        <div className="h-12 border-t border-border bg-card/30 backdrop-blur-sm flex items-center justify-between px-4 z-10">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => handlePageChange('prev')}
+            disabled={note.currentPage === 0}
+          >
+            <ChevronLeft className="w-4 h-4 mr-2" />
+            Previous
+          </Button>
+          
+          <span className="text-sm font-medium">
+            Page {note.currentPage + 1} of {note.pages.length}
+          </span>
+          
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleAddPage}
+              title="Add New Page"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Page
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => handlePageChange('next')}
+              disabled={note.currentPage === note.pages.length - 1}
+            >
+              Next
+              <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+        </div>
+
         {/* Recording Indicator */}
         {isRecording && (
-          <div className="absolute top-4 right-4 bg-destructive text-destructive-foreground px-4 py-2 rounded-full flex items-center gap-2 shadow-lg animate-pulse">
+          <div className="absolute top-4 right-4 bg-destructive text-destructive-foreground px-4 py-2 rounded-full flex items-center gap-2 shadow-lg animate-pulse z-50">
             <div className="w-2 h-2 bg-destructive-foreground rounded-full animate-ping" />
             <span className="text-sm font-medium">Recording...</span>
           </div>

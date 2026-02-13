@@ -24,16 +24,122 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchPanel } from "@/components/notes/SearchPanel";
 import { DocumentImport } from "@/components/notes/DocumentImport";
 
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  preview: string;
+  lastModified: Date;
+  folder?: string;
+  tags: string[];
+  pages: Array<{
+    id: string;
+    content: string;
+    drawingData?: string;
+  }>;
+  currentPage: number;
+}
+
 export default function NotesApp() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [splitScreenMode, setSplitScreenMode] = useState(false);
   const [selectedNote, setSelectedNote] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchPanelOpen, setSearchPanelOpen] = useState(false);
+  
+  const [notes, setNotes] = useState<Note[]>([
+    {
+      id: "note-1",
+      title: "Welcome to NoteSphere",
+      content: "Learn how to use NoteSphere for effective note-taking...",
+      preview: "Learn how to use NoteSphere for effective note-taking...",
+      lastModified: new Date(),
+      tags: ["tutorial", "getting-started"],
+      pages: [
+        { id: "page-1", content: "Welcome to NoteSphere! This is your first note." }
+      ],
+      currentPage: 0
+    },
+    {
+      id: "note-2",
+      title: "Features Overview",
+      content: "Explore all the powerful features available...",
+      preview: "Explore all the powerful features available...",
+      lastModified: new Date(),
+      tags: ["tutorial"],
+      pages: [
+        { id: "page-1", content: "NoteSphere offers powerful note-taking features." }
+      ],
+      currentPage: 0
+    },
+    {
+      id: "note-3",
+      title: "Project Planning",
+      content: "Initial brainstorming and project roadmap...",
+      preview: "Initial brainstorming and project roadmap...",
+      lastModified: new Date(),
+      tags: ["work", "planning"],
+      pages: [
+        { id: "page-1", content: "Project planning notes..." }
+      ],
+      currentPage: 0
+    }
+  ]);
 
-  const handleDocumentImport = (file: File) => {
-    console.log("Importing document:", file.name);
+  const handleCreateNote = () => {
+    const newNote: Note = {
+      id: `note-${Date.now()}`,
+      title: "Untitled Note",
+      content: "",
+      preview: "New note...",
+      lastModified: new Date(),
+      tags: [],
+      pages: [
+        { id: `page-${Date.now()}`, content: "" }
+      ],
+      currentPage: 0
+    };
+    setNotes(prev => [newNote, ...prev]);
+    setSelectedNote(newNote.id);
   };
+
+  const handleDocumentImport = async (file: File) => {
+    const newNote: Note = {
+      id: `note-${Date.now()}`,
+      title: file.name.replace(/\.[^/.]+$/, ""),
+      content: `Imported from ${file.name}`,
+      preview: `Imported document: ${file.name}`,
+      lastModified: new Date(),
+      tags: ["imported"],
+      pages: [
+        { 
+          id: `page-${Date.now()}`, 
+          content: `Document: ${file.name}\nType: ${file.type}\nSize: ${(file.size / 1024).toFixed(2)} KB\n\nContent will be displayed here after processing.`
+        }
+      ],
+      currentPage: 0
+    };
+    
+    setNotes(prev => [newNote, ...prev]);
+    setSelectedNote(newNote.id);
+  };
+
+  const handleUpdateNote = (noteId: string, updates: Partial<Note>) => {
+    setNotes(prev => prev.map(note => 
+      note.id === noteId 
+        ? { ...note, ...updates, lastModified: new Date() }
+        : note
+    ));
+  };
+
+  const handleDeleteNote = (noteId: string) => {
+    setNotes(prev => prev.filter(note => note.id !== noteId));
+    if (selectedNote === noteId) {
+      setSelectedNote(null);
+    }
+  };
+
+  const currentNote = notes.find(n => n.id === selectedNote);
 
   return (
     <>
@@ -87,9 +193,12 @@ export default function NotesApp() {
           {/* Sidebar */}
           {sidebarOpen && (
             <NotesSidebar 
+              notes={notes}
               onSelectNote={setSelectedNote}
               selectedNote={selectedNote}
               searchQuery={searchQuery}
+              onCreateNote={handleCreateNote}
+              onDeleteNote={handleDeleteNote}
             />
           )}
 
@@ -98,14 +207,26 @@ export default function NotesApp() {
             {splitScreenMode ? (
               <>
                 <div className="flex-1 border-r border-border">
-                  <NoteEditor noteId={selectedNote} isPrimary={true} />
+                  <NoteEditor 
+                    note={currentNote}
+                    onUpdateNote={handleUpdateNote}
+                    isPrimary={true} 
+                  />
                 </div>
                 <div className="flex-1">
-                  <NoteEditor noteId={null} isPrimary={false} />
+                  <NoteEditor 
+                    note={undefined}
+                    onUpdateNote={handleUpdateNote}
+                    isPrimary={false} 
+                  />
                 </div>
               </>
             ) : (
-              <NoteEditor noteId={selectedNote} isPrimary={true} />
+              <NoteEditor 
+                note={currentNote}
+                onUpdateNote={handleUpdateNote}
+                isPrimary={true} 
+              />
             )}
           </div>
         </div>
@@ -116,6 +237,11 @@ export default function NotesApp() {
         onOpenChange={setSearchPanelOpen}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        notes={notes}
+        onSelectNote={(noteId) => {
+          setSelectedNote(noteId);
+          setSearchPanelOpen(false);
+        }}
       />
     </>
   );

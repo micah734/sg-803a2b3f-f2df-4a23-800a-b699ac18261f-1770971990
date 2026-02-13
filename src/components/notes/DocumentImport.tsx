@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Upload, FileText, Image as ImageIcon } from "lucide-react";
 import {
@@ -14,18 +14,20 @@ interface DocumentImportProps {
 
 export function DocumentImport({ onImport }: DocumentImportProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [acceptType, setAcceptType] = useState("");
 
   const handleFileSelect = (accept: string) => {
-    if (fileInputRef.current) {
-      fileInputRef.current.accept = accept;
-      fileInputRef.current.click();
-    }
+    setAcceptType(accept);
+    setTimeout(() => {
+      fileInputRef.current?.click();
+    }, 0);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       onImport(file);
+      e.target.value = "";
     }
   };
 
@@ -35,6 +37,7 @@ export function DocumentImport({ onImport }: DocumentImportProps) {
         ref={fileInputRef}
         type="file"
         className="hidden"
+        accept={acceptType}
         onChange={handleFileChange}
       />
       <DropdownMenu>

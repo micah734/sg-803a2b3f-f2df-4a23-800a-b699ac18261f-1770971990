@@ -12,45 +12,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-interface SearchResult {
-  id: string;
-  noteTitle: string;
-  preview: string;
-  matchType: "text" | "handwriting" | "tag";
-  timestamp: Date;
-}
+import { Note } from "@/pages/notes/index";
 
 interface SearchPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  notes: Note[];
+  onSelectNote: (noteId: string) => void;
 }
 
-export function SearchPanel({ open, onOpenChange, searchQuery, onSearchChange }: SearchPanelProps) {
-  const [results] = useState<SearchResult[]>([
-    {
-      id: "1",
-      noteTitle: "Welcome to NoteSphere",
-      preview: "...powerful note-taking application with advanced features...",
-      matchType: "text",
-      timestamp: new Date()
-    },
-    {
-      id: "2",
-      noteTitle: "Project Planning",
-      preview: "...brainstorming session for Q4 initiatives...",
-      matchType: "text",
-      timestamp: new Date()
-    }
-  ]);
-
-  const filteredResults = results.filter(r => 
-    searchQuery.length === 0 || 
-    r.noteTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    r.preview.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+export function SearchPanel({ 
+  open, 
+  onOpenChange, 
+  searchQuery, 
+  onSearchChange,
+  notes,
+  onSelectNote
+}: SearchPanelProps) {
+  
+  const filteredNotes = notes.filter(note => {
+    if (!searchQuery) return false;
+    const query = searchQuery.toLowerCase();
+    
+    return (
+      note.title.toLowerCase().includes(query) ||
+      note.content.toLowerCase().includes(query) ||
+      note.tags.some(tag => tag.toLowerCase().includes(query)) ||
+      note.pages.some(page => page.content.toLowerCase().includes(query))
+    );
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -83,7 +75,7 @@ export function SearchPanel({ open, onOpenChange, searchQuery, onSearchChange }:
           </div>
 
           <ScrollArea className="h-[400px]">
-            {filteredResults.length === 0 ? (
+            {filteredNotes.length === 0 ? (
               <Card className="p-8 text-center">
                 <Search className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                 <p className="text-muted-foreground">
@@ -92,26 +84,28 @@ export function SearchPanel({ open, onOpenChange, searchQuery, onSearchChange }:
               </Card>
             ) : (
               <div className="space-y-2">
-                {filteredResults.map((result) => (
+                {filteredNotes.map((note) => (
                   <Card
-                    key={result.id}
+                    key={note.id}
                     className="p-4 hover:shadow-md transition-shadow cursor-pointer"
+                    onClick={() => onSelectNote(note.id)}
                   >
                     <div className="flex items-start gap-3">
                       <FileText className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold mb-1">{result.noteTitle}</h3>
+                        <h3 className="font-semibold mb-1">{note.title}</h3>
                         <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
-                          {result.preview}
+                          {note.preview || note.content}
                         </p>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs">
-                            {result.matchType === "text" && "Text Match"}
-                            {result.matchType === "handwriting" && "Handwriting (OCR)"}
-                            {result.matchType === "tag" && <><Tag className="w-3 h-3 mr-1" />Tag</>}
-                          </Badge>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {note.tags.map(tag => (
+                            <Badge key={tag} variant="secondary" className="text-xs">
+                              <Tag className="w-3 h-3 mr-1" />
+                              {tag}
+                            </Badge>
+                          ))}
                           <span className="text-xs text-muted-foreground">
-                            {result.timestamp.toLocaleDateString()}
+                            {note.lastModified.toLocaleDateString()}
                           </span>
                         </div>
                       </div>
